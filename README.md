@@ -1,6 +1,6 @@
-# TabTime
+# Browser Wellbeing
 
-**Digital wellbeing for your browser.** TabTime is a Chrome extension that tracks how much time you spend on each website, shows where your day went, and helps you cut back with daily limits. Manifest V3, plain JavaScript, no frameworks and no build step.
+**Digital wellbeing for your browser.** Browser Wellbeing is a Chrome extension that tracks how much time you spend on each website, shows where your day went, and helps you cut back with daily limits. Manifest V3, plain JavaScript, no frameworks and no build step.
 
 > Screenshot placeholders: add images to `docs/` and update the links below.
 >
@@ -24,15 +24,15 @@
 2. Open `chrome://extensions` in Chrome.
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and select this folder (the one with `manifest.json`).
-5. Pin TabTime from the puzzle-piece menu, then click its icon.
+5. Pin Browser Wellbeing from the puzzle-piece menu, then click its icon.
 
-After changing the code, click the reload button on the TabTime card in `chrome://extensions`.
+After changing the code, click the reload button on the Browser Wellbeing card in `chrome://extensions`.
 
 ## Privacy
 
-All data stays on your device, in Chrome's local extension storage. TabTime has no server, no analytics and no account, and never sends your browsing history anywhere.
+All data stays on your device, in Chrome's local extension storage. Browser Wellbeing has no server, no analytics and no account, and never sends your browsing history anywhere.
 
-- The only network requests are site icons, loaded from Google's public favicon service (`https://www.google.com/s2/favicons`), which sees the names of the sites shown. Turn off **Show site icons** in settings to make TabTime fully offline.
+- The only network requests are site icons, loaded from Google's public favicon service (`https://www.google.com/s2/favicons`), which sees the names of the sites shown. Turn off **Show site icons** in settings to make Browser Wellbeing fully offline.
 - Private (incognito) windows are never tracked.
 - You can export or permanently delete your data at any time from the settings page.
 
@@ -56,7 +56,7 @@ Data lives in `chrome.storage.local`, one key per local date:
 
 plus `settings`, `categoryOverrides`, `limits` and `limitState`. The session being timed right now is kept in `chrome.storage.session` and written out every minute, so nothing is lost when Chrome stops the service worker. Time crossing midnight is split between the two days, and a gap of more than 3 minutes without a check (for example the computer sleeping) is not counted.
 
-To inspect data, open `chrome://extensions`, click **service worker** on the TabTime card, and run `await tabtimeDump()` in the console.
+To inspect data, open `chrome://extensions`, click **service worker** on the Browser Wellbeing card, and run `await wellbeingDump()` in the console.
 
 ## Tests
 

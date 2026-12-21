@@ -1,4 +1,4 @@
-// TabTime background service worker.
+// Browser Wellbeing background service worker.
 //
 // Tracks how long the focused tab of the focused Chrome window stays on each
 // site. The running session lives in chrome.storage.session (so it survives
@@ -40,7 +40,7 @@ const MAX_GAP_MS = 3 * 60 * 1000;
 let queue = Promise.resolve();
 function enqueue(fn) {
   const run = queue.then(fn);
-  queue = run.catch((err) => console.error("TabTime:", err));
+  queue = run.catch((err) => console.error("Browser Wellbeing:", err));
   return run;
 }
 
@@ -159,7 +159,7 @@ async function notify(id, title, message) {
       priority: 1,
     });
   } catch (err) {
-    console.warn("TabTime: notification failed", err);
+    console.warn("Browser Wellbeing: notification failed", err);
   }
 }
 
@@ -218,7 +218,7 @@ async function blockTab(target, limitDomain) {
   try {
     await chrome.tabs.update(target.tabId, { url });
   } catch (err) {
-    console.warn("TabTime: could not block tab", err);
+    console.warn("Browser Wellbeing: could not block tab", err);
   }
 }
 
@@ -257,7 +257,7 @@ const DOMAIN_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)*$/;
  */
 async function importData(data) {
   if (!data || typeof data !== "object" || typeof data.days !== "object" || !data.days) {
-    throw new Error("This file is not a TabTime export.");
+    throw new Error("This file is not a Browser Wellbeing export.");
   }
   const updates = {};
   let entries = 0;
@@ -303,7 +303,7 @@ async function importData(data) {
   return { days: keys.length, entries };
 }
 
-/** Deletes everything TabTime has stored, and restarts tracking from zero. */
+/** Deletes everything Browser Wellbeing has stored, and restarts tracking from zero. */
 async function deleteAll() {
   await chrome.storage.local.clear();
   await chrome.storage.session.clear();
@@ -326,7 +326,7 @@ async function sendSummary() {
   const { [key]: day = {} } = await chrome.storage.local.get(key);
   const total = Object.values(day).reduce((a, b) => a + b, 0);
   if (total === 0) {
-    await notify("summary", "TabTime: your day", "No browsing time recorded today.");
+    await notify("summary", "Browser Wellbeing: your day", "No browsing time recorded today.");
     return;
   }
   const top = Object.entries(day)
@@ -463,8 +463,8 @@ chrome.runtime.onStartup.addListener(() => {
 
 applyIdleThreshold();
 
-// Debug helper for the service worker console: `await tabtimeDump()`.
-self.tabtimeDump = async () => {
+// Debug helper for the service worker console: `await wellbeingDump()`.
+self.wellbeingDump = async () => {
   await refresh();
   const data = await chrome.storage.local.get(null);
   const session = await chrome.storage.session.get(null);
@@ -472,7 +472,7 @@ self.tabtimeDump = async () => {
   return { data, session };
 };
 // Resolves once every queued state change has finished (used by tests).
-self.tabtimeIdle = () => enqueue(() => {});
+self.wellbeingIdle = () => enqueue(() => {});
 
 ensureAlarm();
 scheduleSummary();

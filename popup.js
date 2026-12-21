@@ -86,7 +86,7 @@ async function load() {
     const res = await chrome.runtime.sendMessage({ type: "flush" });
     current = res?.current ?? null;
   } catch (err) {
-    console.warn("TabTime: worker did not answer", err);
+    console.warn("Browser Wellbeing: worker did not answer", err);
   }
   const key = dateKey();
   const { [key]: day = {} } = await chrome.storage.local.get(key);

@@ -27,7 +27,7 @@ async function render() {
   const minutes = limits[domain];
   const used = usageFor(domain, day);
   const snoozeBtn = $("snooze");
-  document.title = `Limit reached: ${domain} · TabTime`;
+  document.title = `Limit reached: ${domain} · Browser Wellbeing`;
   $("title").textContent = `You've hit your limit for ${domain} today`;
 
   if (!minutes || used < minutes * 60) {

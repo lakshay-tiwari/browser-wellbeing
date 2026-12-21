@@ -1,4 +1,4 @@
-// Minimal in-memory mock of the chrome.* APIs TabTime uses, for Node tests.
+// Minimal in-memory mock of the chrome.* APIs Browser Wellbeing uses, for Node tests.
 // Usage: const env = installMockChrome(); await import("../background.js?x=1");
 
 class Ev {
@@ -186,7 +186,7 @@ export async function loadBackground(opts) {
   env.settle = async () => {
     for (let i = 0; i < 5; i++) {
       await new Promise((r) => setTimeout(r, 0));
-      await self.tabtimeIdle();
+      await self.wellbeingIdle();
     }
   };
   return env;

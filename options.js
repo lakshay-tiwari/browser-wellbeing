@@ -166,12 +166,12 @@ function download(filename, text, type) {
 }
 
 $("export-csv").addEventListener("click", async () => {
-  download(`tabtime-${dateKey()}.csv`, toCsv(await snapshot()), "text/csv");
+  download(`browser-wellbeing-${dateKey()}.csv`, toCsv(await snapshot()), "text/csv");
   setStatus("CSV exported.");
 });
 
 $("export-json").addEventListener("click", async () => {
-  download(`tabtime-${dateKey()}.json`, JSON.stringify(toJson(await snapshot()), null, 2), "application/json");
+  download(`browser-wellbeing-${dateKey()}.json`, JSON.stringify(toJson(await snapshot()), null, 2), "application/json");
   setStatus("JSON exported.");
 });
 
@@ -193,7 +193,7 @@ $("import-file").addEventListener("change", async () => {
 
 $("delete-all").addEventListener("click", async () => {
   const sure = confirm(
-    "Delete all TabTime data?\n\nThis removes all history, settings, categories and limits from this browser. It cannot be undone."
+    "Delete all Browser Wellbeing data?\n\nThis removes all history, settings, categories and limits from this browser. It cannot be undone."
   );
   if (!sure) return;
   const res = await chrome.runtime.sendMessage({ type: "deleteAll" });

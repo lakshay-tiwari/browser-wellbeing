@@ -1,4 +1,4 @@
-// Builds TabTime exports. Pure functions, so they can be tested.
+// Builds Browser Wellbeing exports. Pure functions, so they can be tested.
 
 import { isDateKey } from "./util.js";
 import { categoryFor, CATEGORY_BY_ID } from "./categories.js";
@@ -24,12 +24,12 @@ export function toCsv(storage) {
   return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
-/** Everything needed to restore TabTime elsewhere (see importData in background.js). */
+/** Everything needed to restore Browser Wellbeing elsewhere (see importData in background.js). */
 export function toJson(storage, now = new Date()) {
   const days = {};
   for (const key of Object.keys(storage).filter(isDateKey).sort()) days[key] = storage[key];
   return {
-    app: "TabTime",
+    app: "Browser Wellbeing",
     format: EXPORT_FORMAT,
     exportedAt: now.toISOString(),
     settings: storage.settings || {},

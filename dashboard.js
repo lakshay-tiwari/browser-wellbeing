@@ -74,7 +74,7 @@ async function render() {
     b.setAttribute("aria-selected", String(Number(b.dataset.range) === range));
   });
   $("range-title").textContent = RANGE_TITLES[range];
-  document.title = `TabTime: ${RANGE_TITLES[range]}`;
+  document.title = `Browser Wellbeing: ${RANGE_TITLES[range]}`;
 
   renderStats(agg);
   renderInsights(days, overrides);
@@ -126,7 +126,7 @@ function renderInsights(days, overrides) {
         className: "empty-note",
         textContent:
           range === 1
-            ? "Comparisons appear once TabTime has a few days of history."
+            ? "Comparisons appear once Browser Wellbeing has a few days of history."
             : `Comparisons appear once there are two ${range}-day periods of history.`,
       })
     );

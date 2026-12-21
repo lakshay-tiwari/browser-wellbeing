@@ -61,7 +61,7 @@ test("export to CSV/JSON and import back is lossless and idempotent", async () =
     'date,domain,category,seconds\r\n2026-12-20,youtube.com,Productive,100\r\n2026-12-20,"my,odd.site",Other,5\r\n2026-12-21,github.com,Productive,50\r\n'
   );
   const json = JSON.parse(JSON.stringify(toJson(storage)));
-  assert.equal(json.app, "TabTime");
+  assert.equal(json.app, "Browser Wellbeing");
 
   await chrome.storage.local.set({ "2026-12-21": { "github.com": 7, "x.com": 3 } });
   let res = await env.sendMessage({ type: "importData", data: json });
