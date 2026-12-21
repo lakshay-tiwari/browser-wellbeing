@@ -7,3 +7,6 @@ Thumbs.db
 *.log
 .vscode/
 .idea/
+
+# Build instructions for the AI agent (local only)
+tabtime-prompts/
