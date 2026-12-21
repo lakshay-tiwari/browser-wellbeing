@@ -3,9 +3,15 @@
   "name": "TabTime",
   "version": "0.1.0",
   "description": "See how much time you spend on each website. Digital wellbeing for your browser. All data stays on your device.",
-  "permissions": ["tabs", "storage", "idle", "alarms"],
+  "permissions": [
+    "tabs",
+    "storage",
+    "idle",
+    "alarms"
+  ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "action": {
     "default_title": "TabTime",

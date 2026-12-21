@@ -1,0 +1,9 @@
+{
+  "name": "tabtime",
+  "private": true,
+  "type": "module",
+  "description": "TabTime Chrome extension. No build step: load this folder unpacked. package.json only exists to run the Node tests.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}
