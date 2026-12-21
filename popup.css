@@ -1,0 +1,10 @@
+body {
+  width: 350px;
+  margin: 0;
+  padding: 16px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+h1 {
+  margin: 0;
+  font-size: 18px;
+}
