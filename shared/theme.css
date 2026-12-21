@@ -1,0 +1,32 @@
+/* Colors shared by the popup, dashboard and settings pages. */
+:root {
+  --bg: #ffffff;
+  --bg-soft: #f6f7f9;
+  --card: #ffffff;
+  --fg: #1f2328;
+  --muted: #6b7280;
+  --line: #eceef1;
+  --track: #eef0f4;
+  --accent: #4f46e5;
+  --accent-fg: #ffffff;
+  --hover: #f5f6f8;
+  --danger: #e11d48;
+  --good: #16a34a;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1c20;
+    --bg-soft: #141518;
+    --card: #1e1f24;
+    --fg: #e8e9ec;
+    --muted: #9aa0aa;
+    --line: #2c2e35;
+    --track: #2a2c32;
+    --accent: #8b85ff;
+    --accent-fg: #15151a;
+    --hover: #26282e;
+    --danger: #fb7185;
+    --good: #4ade80;
+  }
+}

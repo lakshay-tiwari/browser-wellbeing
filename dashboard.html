@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TabTime dashboard</title>
+  <link rel="icon" href="icons/icon48.png">
+  <link rel="stylesheet" href="shared/theme.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="24" height="24">
+      <span>TabTime</span>
+    </div>
+    <div class="segmented" role="tablist" aria-label="Time range">
+      <button role="tab" data-range="1" aria-selected="true">Today</button>
+      <button role="tab" data-range="7" aria-selected="false">Last 7 days</button>
+      <button role="tab" data-range="30" aria-selected="false">Last 30 days</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <h1 id="range-title">Today</h1>
+
+    <section class="stats" id="stats"></section>
+
+    <section class="card" id="insights-card">
+      <h2>How you're doing</h2>
+      <ul class="insights" id="insights"></ul>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Time by category</h2>
+        <div class="chart-box donut-box"><canvas id="donut"></canvas></div>
+        <ul class="legend" id="legend"></ul>
+      </section>
+      <section class="card wide">
+        <h2 id="bar-title">Daily total</h2>
+        <div class="chart-box bar-box"><canvas id="bars"></canvas></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Top sites</h2>
+      <div class="table-wrap">
+        <table class="sites-table">
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>Site</th>
+              <th>Category</th>
+              <th class="num">Time</th>
+              <th class="num">Share</th>
+              <th class="num" id="avg-col">Avg / day</th>
+            </tr>
+          </thead>
+          <tbody id="sites-body"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="sites-empty" hidden>No browsing time recorded in this range yet.</p>
+    </section>
+  </main>
+
+  <script src="lib/chart.umd.min.js"></script>
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>
