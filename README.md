@@ -2,11 +2,15 @@
 
 **Digital wellbeing for your browser.** Browser Wellbeing is a Chrome extension that tracks how much time you spend on each website, shows where your day went, and helps you cut back with daily limits. Manifest V3, plain JavaScript, no frameworks and no build step.
 
-> Screenshot placeholders: add images to `docs/` and update the links below.
->
-> ![Popup](docs/screenshot-popup.png)
-> ![Dashboard](docs/screenshot-dashboard.png)
-> ![Settings](docs/screenshot-settings.png)
+<p align="center">
+  <img src="docs/screenshot-popup.png" alt="Popup with today's time per site and category" width="300">
+</p>
+
+| Dashboard (last 7 days, dark mode) | Settings |
+| --- | --- |
+| ![Dashboard with category donut, daily stacked bars and top sites](docs/screenshot-dashboard.png) | ![Settings page with tracking, notifications, exclusions, categories, limits and data export](docs/screenshot-settings.png) |
+
+<sub>Screenshots use sample data.</sub>
 
 ## Features
 
