@@ -6,6 +6,7 @@
 // keyed by local date: { "2026-12-21": { "youtube.com": 1234 } } (seconds).
 
 import { dateKey, domainFromUrl, nextMidnight } from "./shared/util.js";
+import { getSettings } from "./shared/settings.js";
 
 const FLUSH_ALARM = "flush";
 // If more time than this passed since we last looked (e.g. the computer was
@@ -64,19 +65,30 @@ async function addTime(domain, startMs, endMs) {
   return creditedEnd;
 }
 
-/** Credits the running session up to `now` and keeps it running. */
-async function commit(now) {
+/**
+ * Credits the running session up to `now` (or up to `until`, if given and
+ * earlier, e.g. when the user went idle a while ago) and keeps it running.
+ */
+async function commit(now, until = now) {
   const cur = await getCurrent();
   if (!cur) return null;
-  const end = Math.min(now, (cur.lastCheck || cur.start) + MAX_GAP_MS);
+  const end = Math.max(cur.start, Math.min(until, now, (cur.lastCheck || cur.start) + MAX_GAP_MS));
   const credited = await addTime(cur.domain, cur.start, end);
   const next = { ...cur, start: end < now ? now : credited, lastCheck: now };
   await setCurrent(next);
   return next;
 }
 
-/** What should be tracked right now, or null. */
+/**
+ * What should be tracked right now, or null. Nothing is tracked while the
+ * screen is locked, or while the user is idle, unless the active tab is
+ * playing audio (watching a video is real time spent).
+ */
 async function computeTarget() {
+  const { idleThreshold } = await getSettings();
+  const idleState = await chrome.idle.queryState(idleThreshold);
+  if (idleState === "locked") return null;
+
   let win;
   try {
     win = await chrome.windows.getLastFocused({ windowTypes: ["normal", "popup"] });
@@ -88,15 +100,20 @@ async function computeTarget() {
   if (!tab) return null;
   const domain = domainFromUrl(tab.url);
   if (!domain) return null;
+  if (idleState === "idle" && !tab.audible) return null;
   return { domain, tabId: tab.id, windowId: win.id };
 }
 
-/** Credits elapsed time, then re-reads which tab/site is being looked at. */
-function refresh() {
+/**
+ * Credits elapsed time, then re-reads which tab/site is being looked at.
+ * `idleSince`: when the user went idle, so the idle threshold itself is not
+ * counted as browsing time.
+ */
+function refresh({ idleSince } = {}) {
   return enqueue(async () => {
     const now = Date.now();
-    const cur = await commit(now);
     const target = await computeTarget();
+    const cur = await commit(now, !target && idleSince ? idleSince : now);
     if (cur && target && cur.domain === target.domain && cur.tabId === target.tabId) {
       return; // still on the same site in the same tab
     }
@@ -115,10 +132,32 @@ function ensureAlarm() {
 
 chrome.tabs.onActivated.addListener(() => refresh());
 chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
-  if (changeInfo.url && tab.active) refresh();
+  // URL changes, and audio starting/stopping (matters while idle).
+  if (tab.active && (changeInfo.url || changeInfo.audible !== undefined)) refresh();
 });
 chrome.tabs.onRemoved.addListener(() => refresh());
 chrome.windows.onFocusChanged.addListener(() => refresh());
+
+chrome.idle.onStateChanged.addListener(async (state) => {
+  if (state === "idle") {
+    const { idleThreshold } = await getSettings();
+    refresh({ idleSince: Date.now() - idleThreshold * 1000 });
+  } else {
+    refresh();
+  }
+});
+
+async function applyIdleThreshold() {
+  const { idleThreshold } = await getSettings();
+  chrome.idle.setDetectionInterval(Math.max(15, Number(idleThreshold) || 60));
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.settings) {
+    applyIdleThreshold();
+    refresh();
+  }
+});
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === FLUSH_ALARM) refresh();
@@ -132,6 +171,8 @@ chrome.runtime.onStartup.addListener(() => {
   ensureAlarm();
   refresh();
 });
+
+applyIdleThreshold();
 
 // Debug helper for the service worker console: `await tabtimeDump()`.
 self.tabtimeDump = async () => {
