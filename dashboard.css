@@ -33,6 +33,15 @@ body {
   gap: 12px;
 }
 
+.settings-link {
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.settings-link:hover { color: var(--fg); background: var(--hover); }
+
 .segmented {
   display: inline-flex;
   padding: 3px;
@@ -82,7 +91,7 @@ h2 {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }

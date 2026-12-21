@@ -52,7 +52,19 @@
 .limits-table th { color: var(--muted); font-size: 12px; font-weight: 600; }
 .limits-table tbody tr:last-child td { border-bottom: 0; }
 .limits-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.limits-table td:first-child { white-space: normal; overflow-wrap: anywhere; }
+.limits-table td:first-child {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.table-scroll { overflow-x: auto; }
+@media (max-width: 600px) {
+  .limits-table .bar-cell { display: none; }
+  .limits-table th, .limits-table td { padding: 8px 6px; }
+  .limits-table td:first-child { max-width: 140px; }
+  .row-actions .button { display: block; width: 100%; }
+  .row-actions .button + .button { margin: 4px 0 0; }
+}
 .row-actions { text-align: right; }
 .row-actions .button + .button { margin-left: 6px; }
 .limit-bar {

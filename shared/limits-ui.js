@@ -48,14 +48,14 @@ export function mountLimitsEditor(container) {
         el("th", { textContent: "Site" }),
         el("th", { className: "num", textContent: "Limit" }),
         el("th", { className: "num", textContent: "Used today" }),
-        el("th", { textContent: "" }),
+        el("th", { className: "bar-cell", textContent: "" }),
         el("th", { textContent: "" }),
       ]),
     ]),
     tbody,
   ]);
   const empty = el("p", { className: "muted", textContent: "No limits yet. Add one above." });
-  container.replaceChildren(form, error, table, empty);
+  container.replaceChildren(form, error, el("div", { className: "table-scroll" }, [table]), empty);
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -109,10 +109,10 @@ export function mountLimitsEditor(container) {
           minutesInput.focus();
         });
         return el("tr", {}, [
-          el("td", { textContent: domain }),
+          el("td", { textContent: domain, title: domain }),
           el("td", { className: "num", textContent: formatDuration(minutes * 60) }),
           el("td", { className: "num", textContent: formatDuration(used) }),
-          el("td", {}, [bar]),
+          el("td", { className: "bar-cell" }, [bar]),
           el("td", { className: "row-actions" }, [edit, remove]),
         ]);
       })

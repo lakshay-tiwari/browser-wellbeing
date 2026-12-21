@@ -68,7 +68,7 @@ export function installMockChrome({ now = new Date(2026, 11, 21, 10, 0, 0).getTi
       session: storageArea(storageChanged, "session"),
     },
     tabs: {
-      onActivated: new Ev(), onUpdated: new Ev(), onRemoved: new Ev(), onCreated: new Ev(),
+      onActivated: new Ev(), onUpdated: new Ev(), onRemoved: new Ev(), onCreated: new Ev(), onReplaced: new Ev(),
       async query(q) {
         return [...tabs.values()].filter((t) =>
           (q.active === undefined || t.active === q.active) &&
@@ -118,6 +118,7 @@ export function installMockChrome({ now = new Date(2026, 11, 21, 10, 0, 0).getTi
       async clear() { return true; },
     },
     runtime: {
+      id: "abc",
       onInstalled: new Ev(), onStartup: new Ev(), onMessage: new Ev(),
       getURL: (p) => "chrome-extension://abc/" + p.replace(/^\//, ""),
       async openOptionsPage() { env.optionsOpened = true; },

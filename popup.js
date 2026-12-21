@@ -1,4 +1,5 @@
 import { dateKey, formatDuration } from "./shared/util.js";
+import { getSettings } from "./shared/settings.js";
 import {
   CATEGORIES,
   CATEGORY_BY_ID,
@@ -25,6 +26,7 @@ const els = {
 };
 
 let showAll = false;
+let showFavicons = true;
 const rowCache = new Map(); // domain -> <li>, reused so favicons don't flicker
 let lastData = { sites: [], current: null, day: {}, overrides: {} };
 let openDomain = null; // site whose category dropdown is open
@@ -43,8 +45,12 @@ function fallbackIcon(img, domain) {
 function createRow(domain) {
   const node = els.rowTemplate.content.firstElementChild.cloneNode(true);
   const img = node.querySelector(".favicon");
-  img.src = faviconFor(domain);
-  img.addEventListener("error", () => fallbackIcon(img, domain), { once: true });
+  if (showFavicons) {
+    img.src = faviconFor(domain);
+    img.addEventListener("error", () => fallbackIcon(img, domain), { once: true });
+  } else {
+    fallbackIcon(img, domain);
+  }
   node.querySelector(".domain").textContent = domain;
 
   const select = node.querySelector(".cat-select");
@@ -163,7 +169,8 @@ function renderSummary(day, overrides, hasData) {
   const wasted = wastedSeconds(totals);
   const strong = document.createElement("strong");
   strong.textContent = formatDuration(wasted);
-  els.wasted.replaceChildren("Wasted time: ", strong, " (Social + Entertainment + Shopping)");
+  els.wasted.replaceChildren("Wasted time: ", strong);
+  els.wasted.title = "Social + Entertainment + Shopping";
 }
 
 els.toggle.addEventListener("click", () => {
@@ -171,10 +178,18 @@ els.toggle.addEventListener("click", () => {
   render();
 });
 
+document.getElementById("open-settings").addEventListener("click", () => {
+  chrome.runtime.openOptionsPage();
+  window.close();
+});
+
 document.getElementById("open-dashboard").addEventListener("click", () => {
   chrome.tabs.create({ url: chrome.runtime.getURL("dashboard.html") });
   window.close();
 });
 
-load();
-setInterval(load, REFRESH_MS);
+getSettings().then((s) => {
+  showFavicons = s.showFavicons;
+  load();
+  setInterval(load, REFRESH_MS);
+});

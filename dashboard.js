@@ -2,7 +2,7 @@ import { dateKey, formatDuration } from "./shared/util.js";
 import { CATEGORIES, CATEGORY_BY_ID, categoryFor, getOverrides, wastedSeconds } from "./shared/categories.js";
 import { aggregate, insights, lastNDays, pickDays } from "./shared/history.js";
 import { mountLimitsEditor } from "./shared/limits-ui.js";
-import { getSettings, saveSettings } from "./shared/settings.js";
+import { getSettings } from "./shared/settings.js";
 
 /* global Chart */
 
@@ -12,6 +12,7 @@ const RANGE_TITLES = { 1: "Today", 7: "Last 7 days", 30: "Last 30 days" };
 let range = Number(location.hash.slice(1)) || 1;
 if (!RANGE_TITLES[range]) range = 1;
 
+let showFavicons = true;
 let donutChart = null;
 let barChart = null;
 
@@ -20,6 +21,12 @@ function cssVar(name) {
 }
 
 function faviconImg(domain) {
+  if (!showFavicons) {
+    const span = document.createElement("span");
+    span.className = "fallback";
+    span.textContent = domain.charAt(0);
+    return span;
+  }
   const img = document.createElement("img");
   img.alt = "";
   img.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
@@ -229,7 +236,7 @@ function renderBars(agg, overrides) {
   const valueAxis = {
     beginAtZero: true,
     stacked: range > 1,
-    ticks: { callback: (v) => `${v}h` },
+    ticks: { callback: (v) => (v === 0 ? "0" : formatDuration(v * 3600)) },
     grid: { color: cssVar("--line") },
   };
   const categoryAxis = { stacked: range > 1, grid: { display: false } };
@@ -312,17 +319,11 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
 
 mountLimitsEditor($("limits"));
 
-async function initSummaryTime() {
-  const input = $("summary-time");
-  input.value = (await getSettings()).summaryTime;
-  input.addEventListener("change", () => {
-    if (/^\d{2}:\d{2}$/.test(input.value)) saveSettings({ summaryTime: input.value });
-  });
-}
-initSummaryTime();
-
 chartDefaults();
-render();
+getSettings().then((s) => {
+  showFavicons = s.showFavicons;
+  render();
+});
 // Keep today's numbers current while the dashboard is open.
 let lastDay = dateKey();
 setInterval(() => {

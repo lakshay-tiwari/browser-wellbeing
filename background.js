@@ -5,8 +5,15 @@
 // the service worker being stopped) and is flushed into chrome.storage.local,
 // keyed by local date: { "2026-12-21": { "youtube.com": 1234 } } (seconds).
 
-import { dateKey, domainFromUrl, formatDuration, nextMidnight, nextTimeOfDay } from "./shared/util.js";
-import { getSettings } from "./shared/settings.js";
+import {
+  dateKey,
+  domainFromUrl,
+  formatDuration,
+  isDateKey,
+  nextMidnight,
+  nextTimeOfDay,
+} from "./shared/util.js";
+import { getSettings, isExcluded } from "./shared/settings.js";
 import { getOverrides, totalsByCategory, wastedSeconds } from "./shared/categories.js";
 import {
   SNOOZE_MINUTES,
@@ -21,6 +28,7 @@ import {
 const FLUSH_ALARM = "flush";
 const LIMIT_ALARM = "limitCheck";
 const SUMMARY_ALARM = "dailySummary";
+const PRUNE_ALARM = "prune";
 const ICON_URL = "icons/icon128.png";
 // If more time than this passed since we last looked (e.g. the computer was
 // asleep and the alarm could not fire), don't credit the gap.
@@ -98,7 +106,7 @@ async function commit(now, until = now) {
  * playing audio (watching a video is real time spent).
  */
 async function computeTarget() {
-  const { idleThreshold } = await getSettings();
+  const { idleThreshold, excludedSites } = await getSettings();
   const idleState = await chrome.idle.queryState(idleThreshold);
   if (idleState === "locked") return null;
 
@@ -109,10 +117,11 @@ async function computeTarget() {
     return null;
   }
   if (!win || !win.focused) return null;
+  if (win.incognito) return null; // never track private browsing
   const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
-  if (!tab) return null;
+  if (!tab || tab.incognito) return null;
   const domain = domainFromUrl(tab.url);
-  if (!domain) return null;
+  if (!domain || isExcluded(domain, excludedSites)) return null;
   if (idleState === "idle" && !tab.audible) return null;
   return { domain, tabId: tab.id, windowId: win.id, url: tab.url };
 }
@@ -224,6 +233,85 @@ async function snooze(domain) {
 }
 
 // ---------------------------------------------------------------------------
+// Data housekeeping
+
+/** Deletes per-day data older than settings.retentionDays. */
+async function prune() {
+  const { retentionDays } = await getSettings();
+  const days = Math.max(1, Number(retentionDays) || 90);
+  const now = new Date();
+  const cutoff = dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1));
+  const keys = Object.keys(await chrome.storage.local.get(null));
+  const old = keys.filter((k) => isDateKey(k) && k < cutoff);
+  if (old.length) await chrome.storage.local.remove(old);
+  return old.length;
+}
+
+const isFiniteSeconds = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0;
+const DOMAIN_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)*$/;
+
+/**
+ * Imports a JSON export (see settings.js export). For the same date and
+ * site the imported value replaces the stored one, so importing the same
+ * file twice changes nothing. Settings, categories and limits are merged.
+ */
+async function importData(data) {
+  if (!data || typeof data !== "object" || typeof data.days !== "object" || !data.days) {
+    throw new Error("This file is not a TabTime export.");
+  }
+  const updates = {};
+  let entries = 0;
+  const keys = Object.keys(data.days).filter(isDateKey);
+  const stored = await chrome.storage.local.get(keys);
+  for (const key of keys) {
+    const day = { ...(stored[key] || {}) };
+    for (const [domain, sec] of Object.entries(data.days[key] || {})) {
+      if (!DOMAIN_RE.test(domain) || !isFiniteSeconds(sec)) continue;
+      day[domain] = Math.round(sec);
+      entries++;
+    }
+    updates[key] = day;
+  }
+  const pickValid = (obj, valid) =>
+    Object.fromEntries(Object.entries(obj || {}).filter(([k, v]) => DOMAIN_RE.test(k) && valid(v)));
+  const current = await chrome.storage.local.get(["settings", "categoryOverrides", "limits"]);
+  if (data.categoryOverrides && typeof data.categoryOverrides === "object") {
+    updates.categoryOverrides = {
+      ...(current.categoryOverrides || {}),
+      ...pickValid(data.categoryOverrides, (v) => typeof v === "string"),
+    };
+  }
+  if (data.limits && typeof data.limits === "object") {
+    updates.limits = {
+      ...(current.limits || {}),
+      ...pickValid(data.limits, (v) => Number.isFinite(v) && v > 0 && v <= 1440),
+    };
+  }
+  if (data.settings && typeof data.settings === "object") {
+    const { idleThreshold, summaryTime, notificationsEnabled, excludedSites, retentionDays, showFavicons } =
+      data.settings;
+    const s = {};
+    if (Number.isFinite(idleThreshold) && idleThreshold >= 15) s.idleThreshold = idleThreshold;
+    if (typeof summaryTime === "string" && /^\d{2}:\d{2}$/.test(summaryTime)) s.summaryTime = summaryTime;
+    if (typeof notificationsEnabled === "boolean") s.notificationsEnabled = notificationsEnabled;
+    if (typeof showFavicons === "boolean") s.showFavicons = showFavicons;
+    if (Number.isFinite(retentionDays) && retentionDays >= 1) s.retentionDays = retentionDays;
+    if (Array.isArray(excludedSites)) s.excludedSites = excludedSites.filter((d) => typeof d === "string" && DOMAIN_RE.test(d));
+    updates.settings = { ...(current.settings || {}), ...s };
+  }
+  await chrome.storage.local.set(updates);
+  return { days: keys.length, entries };
+}
+
+/** Deletes everything TabTime has stored, and restarts tracking from zero. */
+async function deleteAll() {
+  await chrome.storage.local.clear();
+  await chrome.storage.session.clear();
+  await chrome.alarms.clear(LIMIT_ALARM);
+  await scheduleSummary({ force: true });
+}
+
+// ---------------------------------------------------------------------------
 // Daily summary notification
 
 async function scheduleSummary({ force = false } = {}) {
@@ -254,10 +342,13 @@ async function sendSummary() {
   );
 }
 
-function ensureAlarm() {
-  return chrome.alarms.get(FLUSH_ALARM).then((alarm) => {
-    if (!alarm) return chrome.alarms.create(FLUSH_ALARM, { periodInMinutes: 1 });
-  });
+async function ensureAlarm() {
+  if (!(await chrome.alarms.get(FLUSH_ALARM))) {
+    await chrome.alarms.create(FLUSH_ALARM, { periodInMinutes: 1 });
+  }
+  if (!(await chrome.alarms.get(PRUNE_ALARM))) {
+    await chrome.alarms.create(PRUNE_ALARM, { delayInMinutes: 1, periodInMinutes: 6 * 60 });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -269,6 +360,7 @@ chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
   if (tab.active && (changeInfo.url || changeInfo.audible !== undefined)) refresh();
 });
 chrome.tabs.onRemoved.addListener(() => refresh());
+chrome.tabs.onReplaced.addListener(() => refresh()); // prerendered/discarded tabs
 chrome.windows.onFocusChanged.addListener(() => refresh());
 
 chrome.idle.onStateChanged.addListener(async (state) => {
@@ -292,6 +384,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
     const before = changes.settings.oldValue?.summaryTime;
     const after = changes.settings.newValue?.summaryTime;
     if (before !== after) scheduleSummary({ force: true });
+    if (changes.settings.oldValue?.retentionDays !== changes.settings.newValue?.retentionDays) {
+      enqueue(prune);
+    }
     refresh();
   }
   if (changes.limits) refresh(); // a new limit may already be exceeded
@@ -301,7 +396,11 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === FLUSH_ALARM || alarm.name === LIMIT_ALARM) {
     refresh();
   } else if (alarm.name === SUMMARY_ALARM) {
-    sendSummary().finally(() => scheduleSummary({ force: true }));
+    // A summary missed while Chrome was closed is stale by the next launch.
+    const late = Date.now() - (alarm.scheduledTime || Date.now()) > 2 * 60 * 60 * 1000;
+    (late ? Promise.resolve() : sendSummary()).finally(() => scheduleSummary({ force: true }));
+  } else if (alarm.name === PRUNE_ALARM) {
+    enqueue(prune);
   }
 });
 
@@ -314,7 +413,24 @@ chrome.notifications.onClicked.addListener((id) => {
 
 // Extension pages ask the worker to credit the running session before they
 // read storage, so what they show includes the live, not-yet-flushed time.
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id) return false; // only our own pages
+  const reply = (promise) => {
+    promise.then(
+      (result) => sendResponse({ ok: true, ...result }),
+      (err) => sendResponse({ ok: false, error: err?.message || String(err) })
+    );
+    return true; // async response
+  };
+  if (msg?.type === "importData") {
+    return reply(enqueue(() => importData(msg.data)).then(async (r) => (await refresh(), r)));
+  }
+  if (msg?.type === "deleteAll") {
+    return reply(enqueue(deleteAll).then(() => refresh()).then(() => ({})));
+  }
+  if (msg?.type === "prune") {
+    return reply(enqueue(prune).then((removed) => ({ removed })));
+  }
   if (msg?.type === "flush") {
     refresh().then(
       async () => {

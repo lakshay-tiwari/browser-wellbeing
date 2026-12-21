@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TabTime settings</title>
+  <link rel="icon" href="icons/icon48.png">
+  <link rel="stylesheet" href="shared/theme.css">
+  <link rel="stylesheet" href="shared/forms.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="24" height="24">
+      <span>TabTime settings</span>
+    </div>
+    <a class="top-link" href="dashboard.html">Open dashboard →</a>
+  </header>
+
+  <main class="page">
+    <section class="card">
+      <h2>Tracking</h2>
+      <div class="field-row">
+        <div>
+          <label class="label" for="idle-threshold">Idle after</label>
+          <div class="help">Stop counting after this many seconds without mouse or keyboard input (audio keeps counting).</div>
+        </div>
+        <div class="inline"><input id="idle-threshold" class="input short" type="number" min="15" max="3600" step="5"> <span class="muted">sec</span></div>
+      </div>
+      <div class="field-row">
+        <div>
+          <label class="label" for="retention-days">Keep history for</label>
+          <div class="help">Older days are deleted automatically.</div>
+        </div>
+        <div class="inline"><input id="retention-days" class="input short" type="number" min="7" max="3650" step="1"> <span class="muted">days</span></div>
+      </div>
+      <div class="field-row">
+        <div>
+          <label class="label" for="show-favicons">Show site icons</label>
+          <div class="help">Icons are loaded from Google's favicon service, which sees the site names. Turn off to keep everything offline.</div>
+        </div>
+        <label class="switch"><input id="show-favicons" type="checkbox"></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Notifications</h2>
+      <div class="field-row">
+        <div>
+          <label class="label" for="notifications-enabled">Enable notifications</label>
+          <div class="help">Limit warnings and the daily summary. Blocking still works when this is off.</div>
+        </div>
+        <label class="switch"><input id="notifications-enabled" type="checkbox"></label>
+      </div>
+      <div class="field-row">
+        <div>
+          <label class="label" for="summary-time">Daily summary at</label>
+          <div class="help">Total time, top 3 sites and wasted time for the day.</div>
+        </div>
+        <input id="summary-time" class="input" type="time">
+      </div>
+      <p class="saved" id="saved" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>Excluded sites</h2>
+      <p class="muted card-help">These sites (and their subdomains) are never tracked. Time already recorded is kept.</p>
+      <form id="exclude-form" class="inline-form">
+        <input id="exclude-input" class="input grow" placeholder="bank.example.com" autocomplete="off" aria-label="Site to exclude">
+        <button class="button" type="submit">Exclude</button>
+      </form>
+      <p class="form-error" id="exclude-error" hidden></p>
+      <ul class="chip-list" id="excluded-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Categories</h2>
+      <p class="muted card-help">Your own category choices. They override the built-in list. You can also change a site's category by clicking it in the popup.</p>
+      <form id="category-form" class="inline-form">
+        <input id="category-domain" class="input grow" placeholder="example.com" autocomplete="off" aria-label="Site">
+        <select id="category-select" class="select" aria-label="Category"></select>
+        <button class="button" type="submit">Save</button>
+      </form>
+      <p class="form-error" id="category-error" hidden></p>
+      <table class="limits-table" id="category-table">
+        <thead><tr><th>Site</th><th>Category</th><th></th></tr></thead>
+        <tbody id="category-body"></tbody>
+      </table>
+      <p class="muted" id="category-empty">No custom categories yet.</p>
+    </section>
+
+    <section class="card">
+      <h2>Daily limits</h2>
+      <p class="muted card-help">Warning at 80%, blocked at 100% (with one 5-minute extension per day).</p>
+      <div id="limits"></div>
+    </section>
+
+    <section class="card">
+      <h2>Your data</h2>
+      <p class="muted card-help">Everything TabTime records stays in this browser. Export a copy, or restore one.</p>
+      <div class="button-row">
+        <button class="button" id="export-csv" type="button">Export CSV</button>
+        <button class="button" id="export-json" type="button">Export JSON</button>
+        <label class="button ghost file-button">
+          Import JSON
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+        </label>
+      </div>
+      <p class="status" id="data-status" aria-live="polite"></p>
+      <div class="danger-zone">
+        <div>
+          <div class="label">Delete all data</div>
+          <div class="help">Removes all history, settings, categories and limits. This cannot be undone.</div>
+        </div>
+        <button class="button danger" id="delete-all" type="button">Delete all data</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

@@ -15,10 +15,13 @@
       <img src="icons/icon48.png" alt="" width="24" height="24">
       <span>TabTime</span>
     </div>
+    <div class="topbar-right">
     <div class="segmented" role="tablist" aria-label="Time range">
       <button role="tab" data-range="1" aria-selected="true">Today</button>
       <button role="tab" data-range="7" aria-selected="false">Last 7 days</button>
       <button role="tab" data-range="30" aria-selected="false">Last 30 days</button>
+    </div>
+    <a class="settings-link" href="options.html" title="Settings">Settings</a>
     </div>
   </header>
 
@@ -70,16 +73,6 @@
       <div id="limits"></div>
     </section>
 
-    <section class="card">
-      <h2>Daily summary</h2>
-      <div class="field-row">
-        <div>
-          <div class="label">Summary notification time</div>
-          <div class="help">Total time, top 3 sites and wasted time for the day.</div>
-        </div>
-        <input type="time" id="summary-time" class="input" required>
-      </div>
-    </section>
   </main>
 
   <script src="lib/chart.umd.min.js"></script>

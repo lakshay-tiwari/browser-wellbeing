@@ -2,7 +2,7 @@
 // comparisons. No chrome.* calls here, so they're easy to test.
 
 import { dateKey, isDateKey, formatDuration } from "./util.js";
-import { CATEGORIES, CATEGORY_BY_ID, categoryFor } from "./categories.js";
+import { CATEGORIES, categoryFor } from "./categories.js";
 
 /** The `n` date keys ending with `end` (inclusive), oldest first. */
 export function lastNDays(n, end = new Date()) {
@@ -109,8 +109,4 @@ export function insights(days, rangeDays, overrides = {}, today = new Date()) {
     }
   }
   return out;
-}
-
-export function categoryName(id) {
-  return CATEGORY_BY_ID[id]?.name ?? "Other";
 }
