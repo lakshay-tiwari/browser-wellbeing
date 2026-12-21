@@ -1,4 +1,13 @@
 import { dateKey, formatDuration } from "./shared/util.js";
+import {
+  CATEGORIES,
+  CATEGORY_BY_ID,
+  categoryFor,
+  getOverrides,
+  setOverride,
+  totalsByCategory,
+  wastedSeconds,
+} from "./shared/categories.js";
 
 const TOP_N = 10;
 const REFRESH_MS = 3000;
@@ -9,12 +18,16 @@ const els = {
   sites: document.getElementById("sites"),
   empty: document.getElementById("empty"),
   toggle: document.getElementById("toggle"),
+  summary: document.getElementById("summary"),
+  chips: document.getElementById("chips"),
+  wasted: document.getElementById("wasted"),
   rowTemplate: document.getElementById("site-row"),
 };
 
 let showAll = false;
 const rowCache = new Map(); // domain -> <li>, reused so favicons don't flicker
-let lastData = { sites: [], current: null };
+let lastData = { sites: [], current: null, day: {}, overrides: {} };
+let openDomain = null; // site whose category dropdown is open
 
 function faviconFor(domain) {
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
@@ -33,6 +46,29 @@ function createRow(domain) {
   img.src = faviconFor(domain);
   img.addEventListener("error", () => fallbackIcon(img, domain), { once: true });
   node.querySelector(".domain").textContent = domain;
+
+  const select = node.querySelector(".cat-select");
+  for (const cat of CATEGORIES) select.add(new Option(cat.name, cat.id));
+  select.addEventListener("change", async () => {
+    await setOverride(domain, select.value);
+    openDomain = null;
+    await load();
+  });
+
+  const row = node.querySelector(".site-row");
+  const toggleOpen = () => {
+    openDomain = openDomain === domain ? null : domain;
+    render();
+    if (openDomain === domain) select.focus();
+  };
+  row.addEventListener("click", toggleOpen);
+  row.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggleOpen();
+    }
+  });
+
   rowCache.set(domain, node);
   return node;
 }
@@ -48,16 +84,17 @@ async function load() {
   }
   const key = dateKey();
   const { [key]: day = {} } = await chrome.storage.local.get(key);
+  const overrides = await getOverrides();
   const sites = Object.entries(day)
     .filter(([, sec]) => sec > 0)
     .map(([domain, seconds]) => ({ domain, seconds }))
     .sort((a, b) => b.seconds - a.seconds);
-  lastData = { sites, current };
+  lastData = { sites, current, day, overrides };
   render();
 }
 
 function render() {
-  const { sites, current } = lastData;
+  const { sites, current, day, overrides } = lastData;
   const total = sites.reduce((sum, s) => sum + s.seconds, 0);
 
   els.total.textContent = `${formatDuration(total)} today`;
@@ -67,6 +104,7 @@ function render() {
       : `${sites.length} site${sites.length === 1 ? "" : "s"} · ${new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}`;
 
   els.empty.hidden = sites.length > 0;
+  renderSummary(day, overrides, sites.length > 0);
 
   const visible = showAll ? sites : sites.slice(0, TOP_N);
   const rows = visible.map((site) => {
@@ -74,8 +112,20 @@ function render() {
     node.querySelector(".time").textContent = formatDuration(site.seconds);
     const share = total ? (site.seconds / total) * 100 : 0;
     node.querySelector(".bar-fill").style.width = `${Math.max(share, 1)}%`;
-    node.title = `${site.domain}: ${formatDuration(site.seconds)} (${Math.round(share)}% of today)`;
+    const tip = `${site.domain}: ${formatDuration(site.seconds)} (${Math.round(share)}% of today)`;
     node.classList.toggle("live", site.domain === current);
+
+    const catId = categoryFor(site.domain, overrides);
+    const cat = CATEGORY_BY_ID[catId];
+    node.querySelector(".bar-fill").style.background = cat.color;
+    const select = node.querySelector(".cat-select");
+    if (document.activeElement !== select) select.value = catId;
+    const open = openDomain === site.domain;
+    node.classList.toggle("open", open);
+    node.querySelector(".cat-editor").hidden = !open;
+    node.querySelector(".site-row").setAttribute("aria-expanded", String(open));
+    node.querySelector(".site-row").title =
+      `${tip}\nCategory: ${cat.name} (click to change)`;
     return node;
   });
   els.sites.replaceChildren(...rows);
@@ -86,6 +136,34 @@ function render() {
   } else {
     els.toggle.hidden = true;
   }
+}
+
+function renderSummary(day, overrides, hasData) {
+  els.summary.hidden = !hasData;
+  if (!hasData) return;
+  const totals = totalsByCategory(day, overrides);
+  const chips = CATEGORIES.filter((c) => totals[c.id] > 0)
+    .sort((a, b) => totals[b.id] - totals[a.id])
+    .map((c) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = c.color;
+      const label = document.createElement("span");
+      label.className = "label";
+      label.textContent = c.name;
+      const time = document.createElement("span");
+      time.textContent = formatDuration(totals[c.id]);
+      chip.append(dot, label, time);
+      return chip;
+    });
+  els.chips.replaceChildren(...chips);
+
+  const wasted = wastedSeconds(totals);
+  const strong = document.createElement("strong");
+  strong.textContent = formatDuration(wasted);
+  els.wasted.replaceChildren("Wasted time: ", strong, " (Social + Entertainment + Shopping)");
 }
 
 els.toggle.addEventListener("click", () => {
