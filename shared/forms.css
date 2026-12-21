@@ -1,0 +1,83 @@
+/* Form controls shared by the dashboard and settings page. */
+.input, .select {
+  font: inherit;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  min-width: 0;
+}
+.input:focus, .select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.input.minutes { width: 80px; }
+.button {
+  font: inherit;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--accent-fg);
+  cursor: pointer;
+}
+.button.ghost {
+  background: none;
+  color: var(--muted);
+  border-color: var(--line);
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.button.ghost:hover { color: var(--fg); }
+.button.danger { background: var(--danger); color: #fff; }
+.muted { color: var(--muted); }
+.form-error { color: var(--danger); margin: 6px 0 0; font-size: 13px; }
+
+.limit-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.limit-form .input:first-child { flex: 1 1 200px; }
+.limit-form .unit { color: var(--muted); font-size: 13px; }
+
+.limits-table { width: 100%; border-collapse: collapse; }
+.limits-table th, .limits-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.limits-table th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.limits-table tbody tr:last-child td { border-bottom: 0; }
+.limits-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.limits-table td:first-child { white-space: normal; overflow-wrap: anywhere; }
+.row-actions { text-align: right; }
+.row-actions .button + .button { margin-left: 6px; }
+.limit-bar {
+  display: inline-block;
+  width: 100px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+  vertical-align: middle;
+}
+.limit-bar > span { display: block; height: 100%; background: var(--good); }
+.limit-bar.warn > span { background: #f59e0b; }
+.limit-bar.over > span { background: var(--danger); }
+
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.field-row:first-of-type { border-top: 0; }
+.field-row .label { font-weight: 500; }
+.field-row .help { color: var(--muted); font-size: 13px; }
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.switch input { width: 18px; height: 18px; accent-color: var(--accent); }

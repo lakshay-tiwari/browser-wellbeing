@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily limit reached · TabTime</title>
+  <link rel="icon" href="icons/icon48.png">
+  <link rel="stylesheet" href="shared/theme.css">
+  <link rel="stylesheet" href="blocked.css">
+</head>
+<body>
+  <main class="panel">
+    <img src="icons/icon128.png" alt="" width="64" height="64" class="logo">
+    <h1 id="title">You've hit your limit for today</h1>
+    <p class="usage" id="usage"></p>
+    <div class="actions">
+      <button id="snooze" class="primary">Give me 5 more minutes</button>
+      <button id="close" class="secondary">Close this tab</button>
+    </div>
+    <p class="note" id="note"></p>
+    <p class="links">
+      <a href="dashboard.html">Open dashboard</a>
+    </p>
+  </main>
+  <script type="module" src="blocked.js"></script>
+</body>
+</html>

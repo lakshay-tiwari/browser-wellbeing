@@ -2,6 +2,8 @@
 
 export const DEFAULT_SETTINGS = {
   idleThreshold: 60, // seconds without input before the user counts as idle
+  summaryTime: "21:00", // local time of the daily summary notification
+  notificationsEnabled: true,
 };
 
 export async function getSettings() {

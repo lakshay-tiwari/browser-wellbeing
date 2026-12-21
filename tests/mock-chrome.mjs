@@ -43,7 +43,15 @@ function storageArea(onChanged, areaName) {
 
 export function installMockChrome({ now = new Date(2026, 11, 21, 10, 0, 0).getTime() } = {}) {
   const clock = { now };
-  Date.now = () => clock.now;
+  const RealDate = globalThis.__RealDate || (globalThis.__RealDate = Date);
+  class FakeDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(clock.now);
+      else super(...args);
+    }
+    static now() { return clock.now; }
+  }
+  globalThis.Date = FakeDate;
 
   const windows = new Map(); // id -> { id, focused, type }
   const tabs = new Map(); // id -> { id, windowId, active, url, audible, incognito }

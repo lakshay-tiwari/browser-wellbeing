@@ -1,6 +1,8 @@
 import { dateKey, formatDuration } from "./shared/util.js";
 import { CATEGORIES, CATEGORY_BY_ID, categoryFor, getOverrides, wastedSeconds } from "./shared/categories.js";
 import { aggregate, insights, lastNDays, pickDays } from "./shared/history.js";
+import { mountLimitsEditor } from "./shared/limits-ui.js";
+import { getSettings, saveSettings } from "./shared/settings.js";
 
 /* global Chart */
 
@@ -307,6 +309,17 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   chartDefaults();
   render();
 });
+
+mountLimitsEditor($("limits"));
+
+async function initSummaryTime() {
+  const input = $("summary-time");
+  input.value = (await getSettings()).summaryTime;
+  input.addEventListener("change", () => {
+    if (/^\d{2}:\d{2}$/.test(input.value)) saveSettings({ summaryTime: input.value });
+  });
+}
+initSummaryTime();
 
 chartDefaults();
 render();

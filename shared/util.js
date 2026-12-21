@@ -51,3 +51,25 @@ export function formatDuration(totalSeconds) {
   if (m > 0) return `${m}m`;
   return `${s}s`;
 }
+
+/**
+ * Cleans up a site typed by the user ("https://www.Instagram.com/foo",
+ * "instagram.com") into the domain form we store ("instagram.com").
+ * Returns null if it doesn't look like a domain.
+ */
+export function normalizeDomainInput(input) {
+  let text = String(input || "").trim().toLowerCase();
+  if (!text) return null;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//.test(text)) text = `https://${text}`;
+  const domain = domainFromUrl(text);
+  if (!domain || !/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(domain)) return null;
+  return domain;
+}
+
+/** "21:00" -> the next Date at that local time (today if still ahead, else tomorrow). */
+export function nextTimeOfDay(hhmm, now = new Date()) {
+  const [h, m] = String(hhmm || "21:00").split(":").map(Number);
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h || 0, m || 0, 0, 0);
+  if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
+  return d;
+}

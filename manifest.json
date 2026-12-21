@@ -7,7 +7,8 @@
     "tabs",
     "storage",
     "idle",
-    "alarms"
+    "alarms",
+    "notifications"
   ],
   "background": {
     "service_worker": "background.js",
