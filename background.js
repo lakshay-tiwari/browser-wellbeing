@@ -163,6 +163,22 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === FLUSH_ALARM) refresh();
 });
 
+// Extension pages ask the worker to credit the running session before they
+// read storage, so what they show includes the live, not-yet-flushed time.
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg?.type === "flush") {
+    refresh().then(
+      async () => {
+        const cur = await getCurrent();
+        sendResponse({ ok: true, current: cur ? cur.domain : null });
+      },
+      (err) => sendResponse({ ok: false, error: String(err) })
+    );
+    return true; // async response
+  }
+  return false;
+});
+
 chrome.runtime.onInstalled.addListener(() => {
   ensureAlarm();
   refresh();

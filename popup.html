@@ -6,7 +6,38 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1>TabTime</h1>
-  <script src="popup.js"></script>
+  <header class="header">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="20" height="20">
+      <span>TabTime</span>
+    </div>
+    <div class="total" id="total">–</div>
+    <div class="subtitle" id="subtitle"></div>
+  </header>
+
+  <main>
+    <div id="empty" class="empty" hidden>
+      <div class="empty-icon">⏱</div>
+      <p><strong>No browsing time yet today.</strong></p>
+      <p>Visit a website and TabTime will start counting.</p>
+    </div>
+    <ul id="sites" class="sites"></ul>
+    <button id="toggle" class="link-button" hidden></button>
+  </main>
+
+  <template id="site-row">
+    <li class="site">
+      <img class="favicon" alt="" width="16" height="16">
+      <div class="site-main">
+        <div class="site-line">
+          <span class="domain"></span>
+          <span class="time"></span>
+        </div>
+        <div class="bar"><div class="bar-fill"></div></div>
+      </div>
+    </li>
+  </template>
+
+  <script type="module" src="popup.js"></script>
 </body>
 </html>
